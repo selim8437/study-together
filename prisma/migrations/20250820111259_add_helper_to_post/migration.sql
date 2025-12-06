@@ -1,0 +1,7 @@
+-- AlterTable
+ALTER TABLE "public"."Post" ADD COLUMN     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "helperId" INTEGER,
+ADD COLUMN     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+-- AddForeignKey
+ALTER TABLE "public"."Post" ADD CONSTRAINT "Post_helperId_fkey" FOREIGN KEY ("helperId") REFERENCES "public"."User"("id") ON DELETE SET NULL ON UPDATE CASCADE;

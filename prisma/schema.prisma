@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int           @id @default(autoincrement())
+  name          String?
+  email         String        @unique
+  points        Int           @default(0)
+  posts         Post[]        @relation("UserPosts")
+  messages      Message[]
+  comments      Comment[]
+  image         String?
+  emailVerified DateTime?
+  accounts      Account[]
+  sessions      Session[]
+  chatSessions  ChatSession[] @relation("ChatUsers")
+  postLikes     PostLike[]
+  commentLikes  CommentLike[]
+}
+
+model Post {
+  id           Int          @id @default(autoincrement())
+  title        String
+  content      String
+  userId       Int
+  user         User         @relation("UserPosts", fields: [userId], references: [id])
+  subjectId    Int?
+  subject      Subject?     @relation(fields: [subjectId], references: [id])
+  chapterId    Int?
+  chapter      Chapter?     @relation(fields: [chapterId], references: [id])
+  comments     Comment[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @default(now())
+  chatSessions ChatSession[]
+  likes        PostLike[]
+}
+
+model Comment {
+  id        Int          @id @default(autoincrement())
+  postId    Int
+  post      Post         @relation(fields: [postId], references: [id])
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id])
+  content   String
+  createdAt DateTime     @default(now())
+  likes     CommentLike[]
+
+  @@index([postId])
+  @@index([userId])
+}
+
+model PostLike {
+  id      Int   @id @default(autoincrement())
+  postId  Int
+  userId  Int
+  value   Int   // 1 = like, -1 = dislike
+
+  post    Post  @relation(fields: [postId], references: [id])
+  user    User  @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId]) // ensures one reaction per user
+}
+
+model CommentLike {
+  id        Int      @id @default(autoincrement())
+  commentId Int
+  userId    Int
+  value     Int      // 1 = like, -1 = dislike
+
+  comment   Comment  @relation(fields: [commentId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([commentId, userId]) // ensures one reaction per user
+}
+
+model Subject {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  chapters Chapter[]
+  posts    Post[]
+}
+
+model Chapter {
+  id        Int      @id @default(autoincrement())
+  name      String
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+    posts     Post[]   // <--- back-relation
+
+  @@unique([name, subjectId]) // chapter names unique per subject
+}
+
+
+model ChatSession {
+  id        Int       @id @default(autoincrement())
+  postId    Int
+  post      Post      @relation(fields: [postId], references: [id])
+  users     User[]    @relation("ChatUsers")
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  status    String    @default("active") // active | solved
+}
+
+model Message {
+  id        Int        @id @default(autoincrement())
+  sessionId Int
+  session   ChatSession @relation(fields: [sessionId], references: [id])
+  senderId  Int
+  sender    User       @relation(fields: [senderId], references: [id])
+  text      String
+  createdAt DateTime   @default(now())
+}
+
+model Account {
+  id                Int     @id @default(autoincrement())
+  userId            Int
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  sessionToken String   @unique
+  userId       Int
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
